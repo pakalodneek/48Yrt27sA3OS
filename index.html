@@ -1,0 +1,754 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>ЛыжМили • Бонусный банк</title>
+  <link rel="manifest" href="./manifest.json" />
+  <meta name="theme-color" content="#071324" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #071324;
+      color: #F8FAFC;
+      -webkit-tap-highlight-color: transparent;
+      overscroll-behavior-y: none;
+    }
+    .glass {
+      background: rgba(255, 255, 255, 0.06);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+    .gold-card {
+      background: linear-gradient(135deg, #1E3A5F 0%, #0F2542 45%, #2B4C7E 100%);
+      border: 1px solid rgba(251, 191, 36, 0.45);
+      box-shadow: 0 20px 40px -15px rgba(2, 132, 199, 0.35), inset 0 1px 1px rgba(255, 255, 255, 0.25);
+    }
+    .gold-badge {
+      background: linear-gradient(90deg, #FDE68A 0%, #F59E0B 100%);
+      color: #071324;
+    }
+    .story-ring {
+      background: linear-gradient(45deg, #38BDF8, #818CF8, #FBBF24);
+      padding: 2.5px;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    @keyframes floatSnow {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-6px); }
+    }
+    .snow-float { animation: floatSnow 3s ease-in-out infinite; }
+  </style>
+</head>
+<body class="min-h-screen flex justify-center bg-[#040B16]">
+
+<div id="app" class="w-full max-w-md min-h-screen bg-[#071324] relative overflow-x-hidden pb-24 shadow-2xl">
+
+  <!-- ЭКРАН 0: ПРИВЕТСТВИЕ И PIN-КОД -->
+  <div id="lock-screen" class="fixed inset-0 z-50 max-w-md mx-auto bg-gradient-to-b from-[#0B1F3A] via-[#071324] to-[#040B16] flex flex-col justify-between p-6">
+    <div class="pt-10 text-center">
+      <div class="w-16 h-16 mx-auto mb-4 rounded-2xl bg-sky-500/20 border border-sky-400/30 flex items-center justify-center text-3xl snow-float">
+        ⛷️
+      </div>
+      <div class="inline-block px-3 py-1 rounded-full bg-sky-500/15 border border-sky-400/25 text-sky-300 text-xs font-semibold tracking-wider uppercase mb-2">
+        SkiMiles Private Club
+      </div>
+      <h1 class="text-2xl font-extrabold tracking-tight text-white">ЛыжМили</h1>
+      <p id="welcome-subtitle" class="text-slate-400 text-sm mt-1">Персональный бонусный банк</p>
+    </div>
+
+    <div class="my-auto">
+      <p class="text-center text-sm text-slate-300 mb-5">Введите код доступа к карте</p>
+      <div id="pin-dots" class="flex justify-center gap-4 mb-8">
+        <div class="w-3.5 h-3.5 rounded-full border border-sky-400/50 transition-all"></div>
+        <div class="w-3.5 h-3.5 rounded-full border border-sky-400/50 transition-all"></div>
+        <div class="w-3.5 h-3.5 rounded-full border border-sky-400/50 transition-all"></div>
+        <div class="w-3.5 h-3.5 rounded-full border border-sky-400/50 transition-all"></div>
+      </div>
+      <p id="pin-error" class="text-center text-rose-400 text-xs h-4 mb-2"></p>
+
+      <div class="grid grid-cols-3 gap-3 max-w-[260px] mx-auto">
+        <button onclick="pressPin('1')" class="h-16 rounded-2xl glass text-xl font-semibold active:bg-sky-500/30 transition">1</button>
+        <button onclick="pressPin('2')" class="h-16 rounded-2xl glass text-xl font-semibold active:bg-sky-500/30 transition">2</button>
+        <button onclick="pressPin('3')" class="h-16 rounded-2xl glass text-xl font-semibold active:bg-sky-500/30 transition">3</button>
+        <button onclick="pressPin('4')" class="h-16 rounded-2xl glass text-xl font-semibold active:bg-sky-500/30 transition">4</button>
+        <button onclick="pressPin('5')" class="h-16 rounded-2xl glass text-xl font-semibold active:bg-sky-500/30 transition">5</button>
+        <button onclick="pressPin('6')" class="h-16 rounded-2xl glass text-xl font-semibold active:bg-sky-500/30 transition">6</button>
+        <button onclick="pressPin('7')" class="h-16 rounded-2xl glass text-xl font-semibold active:bg-sky-500/30 transition">7</button>
+        <button onclick="pressPin('8')" class="h-16 rounded-2xl glass text-xl font-semibold active:bg-sky-500/30 transition">8</button>
+        <button onclick="pressPin('9')" class="h-16 rounded-2xl glass text-xl font-semibold active:bg-sky-500/30 transition">9</button>
+        <div></div>
+        <button onclick="pressPin('0')" class="h-16 rounded-2xl glass text-xl font-semibold active:bg-sky-500/30 transition">0</button>
+        <button onclick="clearPin()" class="h-16 rounded-2xl text-slate-400 text-sm font-medium active:text-white transition">Стереть</button>
+      </div>
+    </div>
+
+    <div class="text-center text-xs text-slate-500 pb-2">
+      Защищено снежным шифрованием ❄️
+    </div>
+  </div>
+
+  <!-- ОСНОВНОЙ КОНТЕНТ -->
+  <div id="main-content" class="hidden">
+
+    <header class="px-5 pt-6 pb-3 flex items-center justify-between">
+      <div>
+        <p class="text-xs text-sky-400 font-medium">С возвращением на лыжню,</p>
+        <h2 id="header-holder-name" class="text-xl font-bold text-white">Марина</h2>
+      </div>
+      <a id="support-btn-top" href="https://t.me/dmiptry" target="_blank" class="px-3 py-1.5 rounded-full glass text-xs font-medium text-sky-300 flex items-center gap-1.5 active:scale-95 transition">
+        <span>💬</span> Поддержка
+      </a>
+    </header>
+
+    <!-- Блок 2: СТОРИС С ПОЕЗДОК -->
+    <section class="px-5 py-2">
+      <div id="stories-container" class="flex gap-3.5 overflow-x-auto no-scrollbar py-1">
+        <button onclick="openTripModal()" class="flex-shrink-0 flex flex-col items-center gap-1.5 w-16">
+          <div class="w-16 h-16 rounded-full border-2 border-dashed border-sky-400/50 bg-sky-500/10 flex items-center justify-center text-2xl text-sky-300 active:scale-95 transition">
+            +
+          </div>
+          <span class="text-[11px] text-slate-300 text-center leading-tight">Новая катка</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- ВКЛАДКА 1: ГЛАВНАЯ -->
+    <div id="tab-home" class="px-5 space-y-5 mt-2">
+      <div class="gold-card rounded-3xl p-5 relative overflow-hidden">
+        <div class="absolute -right-8 -top-8 w-36 h-36 bg-sky-400/10 rounded-full blur-2xl"></div>
+        <div class="flex justify-between items-start mb-6">
+          <div>
+            <span class="text-xs uppercase tracking-widest text-sky-200/80 font-semibold">ЛыжМили Банк</span>
+            <div class="mt-1 flex items-center gap-2">
+              <span id="card-tier-badge" class="gold-badge text-[11px] font-extrabold px-2.5 py-0.5 rounded-full uppercase tracking-wide">GOLD</span>
+              <span class="text-xs text-slate-300">• Кэшбэк 1 км = 1 миля</span>
+            </div>
+          </div>
+          <span class="text-2xl">❄️</span>
+        </div>
+
+        <div class="mb-5">
+          <p class="text-xs text-slate-300 mb-0.5">Доступно для обмена</p>
+          <div class="flex items-baseline gap-2">
+            <span id="balance-value" class="text-4xl font-extrabold text-white tracking-tight">0</span>
+            <span class="text-sm font-semibold text-amber-300">миль</span>
+          </div>
+        </div>
+
+        <div class="pt-3 border-t border-white/10">
+          <div class="flex justify-between text-xs mb-1.5">
+            <span class="text-slate-300">Прогресс до <strong class="text-sky-300">Platinum</strong></span>
+            <span id="platinum-progress-text" class="text-slate-300 font-medium">0 / 300 миль</span>
+          </div>
+          <div class="w-full h-2 bg-slate-900/70 rounded-full overflow-hidden">
+            <div id="platinum-progress-bar" class="h-full bg-gradient-to-r from-sky-400 to-amber-300 rounded-full transition-all duration-500" style="width: 0%"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 gap-3">
+        <button onclick="openTripModal()" class="glass rounded-2xl p-3.5 flex items-center gap-3 active:scale-95 transition text-left">
+          <div class="w-10 h-10 rounded-xl bg-sky-500/20 text-sky-300 flex items-center justify-center text-lg">🎿</div>
+          <div>
+            <div class="text-xs font-bold text-white">+ Поездка</div>
+            <div class="text-[11px] text-slate-400">Начислить мили</div>
+          </div>
+        </button>
+        <button onclick="switchTab('rewards')" class="glass rounded-2xl p-3.5 flex items-center gap-3 active:scale-95 transition text-left">
+          <div class="w-10 h-10 rounded-xl bg-amber-500/20 text-amber-300 flex items-center justify-center text-lg">🎁</div>
+          <div>
+            <div class="text-xs font-bold text-white">Витрина</div>
+            <div class="text-[11px] text-slate-400">Обменять мили</div>
+          </div>
+        </button>
+      </div>
+
+      <div>
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="text-base font-bold text-white">История операций</h3>
+          <span class="text-xs text-slate-400">Авто и спецбонусы</span>
+        </div>
+        <div id="transactions-list" class="space-y-2.5"></div>
+      </div>
+    </div>
+
+    <!-- ВКЛАДКА 2: ВИТРИНА ВОЗНАГРАЖДЕНИЙ -->
+    <div id="tab-rewards" class="hidden px-5 space-y-4 mt-2">
+      <div class="glass rounded-2xl p-4 flex items-center justify-between">
+        <div>
+          <p class="text-xs text-slate-400">Ваш баланс</p>
+          <p class="text-xl font-extrabold text-white"><span id="rewards-balance">0</span> <span class="text-sm text-amber-300">миль</span></p>
+        </div>
+        <div class="text-right text-xs text-slate-400 max-w-[160px]">
+          При выборе награды персональный менеджер сразу получит уведомление
+        </div>
+      </div>
+
+      <div id="rewards-list" class="space-y-3"></div>
+    </div>
+
+    <!-- ВКЛАДКА 3: КЛУБ, ПРИВИЛЕГИИ И МЕНЕДЖЕР -->
+    <div id="tab-club" class="hidden px-5 space-y-5 mt-2">
+      <div class="glass rounded-3xl p-5 border border-sky-400/25">
+        <div class="flex items-center justify-between mb-3">
+          <span class="text-xs font-semibold uppercase tracking-wider text-sky-400">Ваш персональный менеджер</span>
+          <span class="text-xs text-slate-400">На связи 24/7</span>
+        </div>
+
+        <div class="flex items-center gap-4 mb-4">
+          <div class="relative" onclick="nextManagerPhoto()">
+            <img id="manager-photo" src="" alt="Дмитрий" class="w-20 h-20 rounded-2xl object-cover border-2 border-amber-400/60 shadow-lg cursor-pointer" />
+            <span id="photo-counter" class="hidden absolute -bottom-1.5 -right-1.5 bg-slate-900 border border-white/20 text-[10px] px-1.5 py-0.5 rounded-full text-slate-300">1/1</span>
+          </div>
+          <div>
+            <h3 id="manager-name" class="text-xl font-extrabold text-white">Дмитрий</h3>
+            <p id="manager-since" class="text-xs font-medium text-amber-300 mt-0.5">В лыжах с 1995 года</p>
+            <p class="text-[11px] text-slate-400 mt-1">Нажмите на фото, чтобы сменить кадр</p>
+          </div>
+        </div>
+
+        <div class="bg-slate-900/60 rounded-2xl p-3.5 border border-white/5 italic text-sm text-slate-200">
+          «<span id="manager-quote">Дмитрий не Иван: если завёл в болота, это вышло случайно</span>»
+        </div>
+
+        <a id="support-btn-card" href="https://t.me/dmiptry" target="_blank" class="mt-4 w-full py-3 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-sm flex items-center justify-center gap-2 transition active:scale-95">
+          <span>✈️</span> Написать в техподдержку
+        </a>
+      </div>
+
+      <div>
+        <h3 class="text-base font-bold text-white mb-3">Привилегии уровней</h3>
+
+        <div class="glass rounded-3xl p-5 border border-amber-400/40 mb-3">
+          <div class="flex items-center justify-between mb-3">
+            <span class="gold-badge text-xs font-extrabold px-3 py-1 rounded-full uppercase">Ваш уровень: GOLD</span>
+            <span class="text-xs text-emerald-400 font-semibold">Активно</span>
+          </div>
+          <ul class="space-y-2.5 text-sm text-slate-200">
+            <li class="flex items-start gap-2.5"><span class="text-amber-300">✦</span> Разведка и навигация на маршруте</li>
+            <li class="flex items-start gap-2.5"><span class="text-amber-300">✦</span> Трансфер на лыжню (до старта и обратно)</li>
+            <li class="flex items-start gap-2.5"><span class="text-amber-300">✦</span> Камера хранения (перевозка сменных вещей)</li>
+            <li class="flex items-start gap-2.5"><span class="text-amber-300">✦</span> Термос с горячим чаем</li>
+            <li class="flex items-start gap-2.5"><span class="text-amber-300">✦</span> Фото- и видеосъемка на трассе</li>
+            <li class="flex items-start gap-2.5"><span class="text-amber-300">✦</span> Консультации по подбору инвентаря</li>
+            <li class="flex items-start gap-2.5"><span class="text-amber-300">✦</span> Экспресс-подготовка лыж перед выездом</li>
+            <li class="flex items-start gap-2.5"><span class="text-amber-300">✦</span> Приоритетный выбор комфортного темпа</li>
+          </ul>
+        </div>
+
+        <div class="glass rounded-3xl p-5 opacity-85">
+          <div class="flex items-center justify-between mb-3">
+            <span class="bg-sky-400/20 text-sky-300 border border-sky-400/30 text-xs font-extrabold px-3 py-1 rounded-full uppercase">Следующий: PLATINUM</span>
+            <span id="club-plat-goal" class="text-xs text-slate-400">От 300 миль</span>
+          </div>
+          <ul class="space-y-2 text-xs text-slate-300">
+            <li class="flex items-start gap-2"><span>🔒</span> Всё из пакета Gold</li>
+            <li class="flex items-start gap-2"><span>🔒</span> Бизнес-зал после финиша (обед за счёт банка)</li>
+            <li class="flex items-start gap-2"><span>🔒</span> VIP-страховка от встречного ветра и затяжных подъёмов</li>
+            <li class="flex items-start gap-2"><span>🔒</span> Персональный подносчик лыж от машины до лыжни</li>
+          </ul>
+        </div>
+
+        <div class="glass rounded-2xl p-4 mt-3 opacity-60">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-slate-300 uppercase">Уровень SILVER (Базовый)</span>
+            <span class="text-xs text-slate-400">Пройден ✓</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- НИЖНЕЕ МЕНЮ -->
+    <nav class="fixed bottom-0 left-0 right-0 max-w-md mx-auto bg-[#09182E]/95 backdrop-blur-lg border-t border-white/10 px-6 py-2.5 flex justify-around items-center z-30">
+      <button onclick="switchTab('home')" id="nav-home" class="flex flex-col items-center gap-1 text-sky-400">
+        <span class="text-xl">💳</span>
+        <span class="text-[11px] font-semibold">Счёт</span>
+      </button>
+      <button onclick="switchTab('rewards')" id="nav-rewards" class="flex flex-col items-center gap-1 text-slate-400">
+        <span class="text-xl">🎁</span>
+        <span class="text-[11px] font-medium">Витрина</span>
+      </button>
+      <button onclick="switchTab('club')" id="nav-club" class="flex flex-col items-center gap-1 text-slate-400">
+        <span class="text-xl">👑</span>
+        <span class="text-[11px] font-medium">Клуб и Гид</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- МОДАЛЬНОЕ ОКНО: ДОБАВИТЬ ПОЕЗДКУ -->
+  <div id="trip-modal" class="hidden fixed inset-0 z-40 max-w-md mx-auto bg-black/80 backdrop-blur-sm flex items-end">
+    <div class="w-full bg-[#0D213F] rounded-t-3xl p-6 border-t border-white/15 space-y-4">
+      <div class="flex justify-between items-center">
+        <h3 class="text-lg font-bold text-white">Записать лыжную поездку</h3>
+        <button onclick="closeTripModal()" class="text-slate-400 text-2xl leading-none">&times;</button>
+      </div>
+
+      <div>
+        <label class="block text-xs text-slate-300 mb-1">Название трассы или парка</label>
+        <input id="trip-trail" type="text" placeholder="Например: Мещерский парк" class="w-full bg-slate-900/80 border border-white/15 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-sky-400" />
+      </div>
+
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="block text-xs text-slate-300 mb-1">Дистанция (км)</label>
+          <input id="trip-km" type="number" step="0.1" placeholder="7.5" class="w-full bg-slate-900/80 border border-white/15 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-sky-400" />
+        </div>
+        <div>
+          <label class="block text-xs text-slate-300 mb-1">Дата</label>
+          <input id="trip-date" type="date" class="w-full bg-slate-900/80 border border-white/15 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-sky-400" />
+        </div>
+      </div>
+
+      <label class="flex items-center gap-3 bg-sky-500/10 border border-sky-400/25 rounded-xl p-3 cursor-pointer">
+        <input id="trip-together" type="checkbox" checked class="w-5 h-5 accent-sky-400 rounded" />
+        <div>
+          <div class="text-sm font-semibold text-white">Вместе веселее (×2 мили)</div>
+          <div class="text-xs text-sky-300">Катались в связке с Дмитрием</div>
+        </div>
+      </label>
+
+      <div>
+        <label class="block text-xs text-slate-300 mb-1">Фото или видео для сторис (необязательно)</label>
+        <input id="trip-file" type="file" accept="image/*,video/*" class="w-full text-xs text-slate-300 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:bg-sky-500/20 file:text-sky-300" />
+      </div>
+
+      <div>
+        <label class="block text-xs text-slate-300 mb-1">Подпись к сторис</label>
+        <input id="trip-caption" type="text" placeholder="Отличный снег и горячий чай!" class="w-full bg-slate-900/80 border border-white/15 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-sky-400" />
+      </div>
+
+      <button id="save-trip-btn" onclick="submitTrip()" class="w-full py-3.5 rounded-xl bg-gradient-to-r from-sky-400 to-blue-500 text-slate-950 font-extrabold text-sm shadow-lg active:scale-95 transition">
+        Сохранить и начислить мили
+      </button>
+    </div>
+  </div>
+
+  <!-- ПРОСМОТРЩИК СТОРИС -->
+  <div id="story-viewer" class="hidden fixed inset-0 z-50 max-w-md mx-auto bg-black flex flex-col justify-between">
+    <div class="p-4 bg-gradient-to-b from-black/80 to-transparent z-10 flex justify-between items-center">
+      <div>
+        <p id="sv-trail" class="text-sm font-bold text-white">Трасса</p>
+        <p id="sv-meta" class="text-xs text-sky-300">Дата • км</p>
+      </div>
+      <button onclick="closeStory()" class="text-white text-3xl leading-none px-2">&times;</button>
+    </div>
+
+    <div id="sv-media-box" class="flex-1 flex items-center justify-center overflow-hidden"></div>
+
+    <div class="p-5 bg-gradient-to-t from-black/90 to-transparent z-10">
+      <p id="sv-caption" class="text-sm text-white text-center"></p>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  // ⚠️ ВСТАВЬТЕ СЮДА ДВА КЛЮЧА ИЗ SUPABASE (Project Settings -> API)
+  const SUPABASE_URL = 'https://ВАШ_ПРОЕКТ.supabase.co';
+  const SUPABASE_ANON_KEY = 'ВАШ_PUBLIC_ANON_KEY';
+
+  const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+  let state = {
+    settings: null,
+    trips: [],
+    transactions: [],
+    rewards: [],
+    balance: 0,
+    totalEarned: 0,
+    photoIndex: 0
+  };
+
+  let enteredPin = '';
+
+  // Отправка уведомления в Telegram через Supabase Edge Function
+  async function notifyAdmin(text) {
+    try {
+      await fetch(`${SUPABASE_URL}/functions/v1/notify`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${SUPABASE_ANON_KEY}`
+        },
+        body: JSON.stringify({ message: text })
+      });
+    } catch (e) {
+      // Игнорируем ошибку, если уведомления еще не подключены
+    }
+  }
+
+  async function init() {
+    document.getElementById('trip-date').valueAsDate = new Date();
+    const { data: settings } = await db.from('profile_settings').select('*').eq('id', 1).single();
+    if (settings) {
+      state.settings = settings;
+      document.getElementById('welcome-subtitle').textContent = `Карта держателя: ${settings.holder_name}`;
+    }
+  }
+
+  function pressPin(digit) {
+    if (enteredPin.length >= 4) return;
+    enteredPin += digit;
+    updatePinDots();
+
+    if (enteredPin.length === 4) {
+      const correctPin = state.settings?.pin_code || '2027';
+      if (enteredPin === correctPin) {
+        document.getElementById('lock-screen').classList.add('hidden');
+        document.getElementById('main-content').classList.remove('hidden');
+        notifyAdmin(`🎿 <b>${state.settings?.holder_name || 'Марина'}</b> зашла в приложение «ЛыжМили»!`);
+        loadAllData();
+      } else {
+        document.getElementById('pin-error').textContent = 'Неверный код доступа';
+        setTimeout(() => {
+          enteredPin = '';
+          updatePinDots();
+          document.getElementById('pin-error').textContent = '';
+        }, 700);
+      }
+    }
+  }
+
+  function clearPin() {
+    enteredPin = enteredPin.slice(0, -1);
+    updatePinDots();
+  }
+
+  function updatePinDots() {
+    const dots = document.getElementById('pin-dots').children;
+    for (let i = 0; i < 4; i++) {
+      if (i < enteredPin.length) {
+        dots[i].classList.add('bg-sky-400', 'scale-110');
+      } else {
+        dots[i].classList.remove('bg-sky-400', 'scale-110');
+      }
+    }
+  }
+
+  async function loadAllData() {
+    const [tripsRes, txRes, rewardsRes] = await Promise.all([
+      db.from('trips').select('*').order('trip_date', { ascending: false }),
+      db.from('transactions').select('*').order('created_at', { ascending: false }),
+      db.from('rewards').select('*').eq('active', true).order('sort_order', { ascending: true })
+    ]);
+
+    state.trips = tripsRes.data || [];
+    state.transactions = txRes.data || [];
+    state.rewards = rewardsRes.data || [];
+
+    state.balance = state.transactions.reduce((acc, t) => acc + Number(t.amount), 0);
+    state.totalEarned = state.transactions
+      .filter(t => Number(t.amount) > 0)
+      .reduce((acc, t) => acc + Number(t.amount), 0);
+
+    renderUI();
+  }
+
+  function renderUI() {
+    const s = state.settings;
+    document.getElementById('header-holder-name').textContent = s.holder_name;
+    document.getElementById('balance-value').textContent = Number(state.balance.toFixed(1));
+    document.getElementById('rewards-balance').textContent = Number(state.balance.toFixed(1));
+
+    const goal = Number(s.platinum_threshold) || 300;
+    const pct = Math.min(100, Math.round((state.totalEarned / goal) * 100));
+    document.getElementById('platinum-progress-text').textContent = `${Number(state.totalEarned.toFixed(1))} / ${goal} миль`;
+    document.getElementById('platinum-progress-bar').style.width = `${pct}%`;
+    document.getElementById('club-plat-goal').textContent = `От ${goal} миль`;
+
+    document.getElementById('manager-name').textContent = s.manager_name;
+    document.getElementById('manager-since').textContent = s.manager_since;
+    document.getElementById('manager-quote').textContent = s.manager_quote;
+    document.getElementById('support-btn-top').href = s.support_tg;
+    document.getElementById('support-btn-card').href = s.support_tg;
+    renderManagerPhoto();
+
+    // Сторис
+    const storiesBox = document.getElementById('stories-container');
+    while (storiesBox.children.length > 1) {
+      storiesBox.removeChild(storiesBox.lastChild);
+    }
+
+    state.trips.forEach((trip, idx) => {
+      const thumb = trip.media_url && !trip.media_url.match(/\.(mp4|mov|webm)$/i)
+        ? `<img src="${trip.media_url}" class="w-full h-full object-cover rounded-full" />`
+        : `<div class="w-full h-full rounded-full bg-slate-800 flex items-center justify-center text-xl">🏔️</div>`;
+
+      const el = document.createElement('button');
+      el.className = 'flex-shrink-0 flex flex-col items-center gap-1.5 w-16 active:scale-95 transition';
+      el.onclick = () => openStory(idx);
+      el.innerHTML = `
+        <div class="w-16 h-16 rounded-full story-ring">
+          <div class="w-full h-full rounded-full bg-[#071324] p-0.5 overflow-hidden">
+            ${thumb}
+          </div>
+        </div>
+        <span class="text-[11px] text-slate-300 truncate w-full text-center">${trip.trail_name}</span>
+      `;
+      storiesBox.appendChild(el);
+    });
+
+    // История транзакций
+    const txBox = document.getElementById('transactions-list');
+    txBox.innerHTML = state.transactions.map(tx => {
+      const isPlus = Number(tx.amount) >= 0;
+      const sign = isPlus ? '+' : '';
+      const color = isPlus ? 'text-emerald-400' : 'text-amber-300';
+      const icon = tx.tx_type === 'reward' ? '🎁' : (tx.tx_type === 'trip' ? '🎿' : '✨');
+      return `
+        <div class="glass rounded-2xl p-3.5 flex items-center justify-between gap-3">
+          <div class="flex items-center gap-3 min-w-0">
+            <div class="w-9 h-9 rounded-xl bg-white/5 flex items-center justify-center text-base flex-shrink-0">${icon}</div>
+            <div class="min-w-0">
+              <div class="text-sm font-semibold text-white truncate">${tx.title}</div>
+              <div class="text-xs text-slate-400 truncate">${tx.description || ''}</div>
+            </div>
+          </div>
+          <div class="text-sm font-extrabold ${color} flex-shrink-0">
+            ${sign}${Number(tx.amount)} миль
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    // Витрина вознаграждений
+    const rewardsBox = document.getElementById('rewards-list');
+    rewardsBox.innerHTML = state.rewards.map(r => {
+      const isCustom = r.cost === null;
+      const canAfford = isCustom || state.balance >= Number(r.cost);
+      const priceLabel = isCustom ? 'По запросу' : `${r.cost} миль`;
+      const btnClass = canAfford
+        ? 'bg-sky-400 text-slate-950 font-bold active:scale-95'
+        : 'bg-white/10 text-slate-400 cursor-not-allowed';
+
+      return `
+        <div class="glass rounded-3xl p-4 space-y-3">
+          <div class="flex justify-between items-start gap-3">
+            <div class="flex items-center gap-3">
+              <div class="w-11 h-11 rounded-2xl bg-sky-500/15 border border-sky-400/20 flex items-center justify-center text-2xl flex-shrink-0">
+                ${r.icon || '🎁'}
+              </div>
+              <h4 class="text-base font-bold text-white leading-snug">${r.title}</h4>
+            </div>
+            <span class="px-2.5 py-1 rounded-full bg-amber-400/15 border border-amber-400/30 text-amber-300 text-xs font-extrabold whitespace-nowrap">
+              ${priceLabel}
+            </span>
+          </div>
+          <p class="text-xs text-slate-300 leading-relaxed">${r.description || ''}</p>
+          <button onclick="redeemReward('${r.id}')" ${!canAfford ? 'disabled' : ''} class="w-full py-2.5 rounded-xl text-xs transition ${btnClass}">
+            ${isCustom ? 'Предложить свой вариант' : (canAfford ? 'Активировать награду' : `Не хватает ${Number((r.cost - state.balance).toFixed(1))} миль`)}
+          </button>
+        </div>
+      `;
+    }).join('');
+  }
+
+  function renderManagerPhoto() {
+    const photos = state.settings?.manager_photos || [];
+    if (!photos.length) return;
+    document.getElementById('manager-photo').src = photos[state.photoIndex % photos.length];
+    const counter = document.getElementById('photo-counter');
+    if (photos.length > 1) {
+      counter.classList.remove('hidden');
+      counter.textContent = `${(state.photoIndex % photos.length) + 1}/${photos.length}`;
+    }
+  }
+
+  function nextManagerPhoto() {
+    state.photoIndex++;
+    renderManagerPhoto();
+  }
+
+  async function submitTrip() {
+    const trail = document.getElementById('trip-trail').value.trim();
+    const km = parseFloat(document.getElementById('trip-km').value);
+    const date = document.getElementById('trip-date').value;
+    const together = document.getElementById('trip-together').checked;
+    const caption = document.getElementById('trip-caption').value.trim();
+    const fileInput = document.getElementById('trip-file');
+
+    if (!trail || isNaN(km) || km <= 0) {
+      alert('Укажите название трассы и дистанцию в км');
+      return;
+    }
+
+    const btn = document.getElementById('save-trip-btn');
+    btn.disabled = true;
+    btn.textContent = 'Сохраняем и считаем мили...';
+
+    try {
+      let mediaUrl = null;
+      if (fileInput.files.length > 0) {
+        const file = fileInput.files[0];
+        const fileName = `${Date.now()}_${file.name.replace(/[^a-zA-Z0-9.]/g, '_')}`;
+        const { error: uploadErr } = await db.storage.from('trip-media').upload(fileName, file);
+        if (!uploadErr) {
+          const { data: pubUrl } = db.storage.from('trip-media').getPublicUrl(fileName);
+          mediaUrl = pubUrl.publicUrl;
+        }
+      }
+
+      const isNewTrail = !state.trips.some(t => t.trail_name.toLowerCase() === trail.toLowerCase());
+      const prevMaxKm = state.trips.reduce((max, t) => Math.max(max, Number(t.distance_km)), 0);
+      const isRecord = km > prevMaxKm && state.trips.length > 0;
+
+      const { data: newTrip, error: tripErr } = await db.from('trips').insert({
+        trail_name: trail,
+        distance_km: km,
+        trip_date: date,
+        with_manager: together,
+        media_url: mediaUrl,
+        caption: caption
+      }).select().single();
+
+      if (tripErr) throw tripErr;
+
+      const s = state.settings;
+      const baseMiles = km * Number(s.rate_per_km);
+      const finalTripMiles = together ? baseMiles * Number(s.together_multiplier) : baseMiles;
+
+      const txsToInsert = [{
+        title: `Поездка: ${trail}`,
+        description: together ? `${km} км • Двойной бонус «Вместе веселее» (×2)` : `${km} км • Соло-заезд`,
+        amount: finalTripMiles,
+        tx_type: 'trip',
+        trip_id: newTrip.id
+      }];
+
+      let totalAdded = finalTripMiles;
+
+      if (isNewTrail && Number(s.new_trail_bonus) > 0) {
+        txsToInsert.push({
+          title: 'Бонус: Первооткрыватель',
+          description: `Новая трасса «${trail}»`,
+          amount: Number(s.new_trail_bonus),
+          tx_type: 'bonus',
+          trip_id: newTrip.id
+        });
+        totalAdded += Number(s.new_trail_bonus);
+      }
+
+      if (isRecord && Number(s.record_bonus) > 0) {
+        txsToInsert.push({
+          title: 'Бонус: Личный рекорд!',
+          description: `Новая максимальная дистанция: ${km} км`,
+          amount: Number(s.record_bonus),
+          tx_type: 'bonus',
+          trip_id: newTrip.id
+        });
+        totalAdded += Number(s.record_bonus);
+      }
+
+      await db.from('transactions').insert(txsToInsert);
+
+      await notifyAdmin(
+        `🏔️ <b>Новая поездка в «ЛыжМили»!</b>\n` +
+        `Трасса: <b>${trail}</b>\n` +
+        `Дистанция: <b>${km} км</b> ${together ? '(вместе с Дмитрием ×2)' : ''}\n` +
+        `Начислено: <b>+${totalAdded} миль</b>`
+      );
+
+      closeTripModal();
+      document.getElementById('trip-trail').value = '';
+      document.getElementById('trip-km').value = '';
+      document.getElementById('trip-caption').value = '';
+      document.getElementById('trip-file').value = '';
+      await loadAllData();
+    } catch (err) {
+      alert('Ошибка при сохранении: ' + err.message);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Сохранить и начислить мили';
+    }
+  }
+
+  async function redeemReward(rewardId) {
+    const reward = state.rewards.find(r => r.id === rewardId);
+    if (!reward) return;
+
+    if (reward.cost === null) {
+      const wish = prompt('Напиши свой вариант желания или подарка:');
+      if (!wish || !wish.trim()) return;
+
+      await db.from('transactions').insert({
+        title: 'Заявка: Своя игра',
+        description: wish.trim(),
+        amount: 0,
+        tx_type: 'reward'
+      });
+
+      await notifyAdmin(`✨ <b>Запрос «Своя игра» от Марины!</b>\nВариант: <i>${wish.trim()}</i>`);
+      alert('Заявка отправлена персональному менеджеру Дмитрию!');
+      await loadAllData();
+      return;
+    }
+
+    if (state.balance < Number(reward.cost)) return;
+    if (!confirm(`Обменять ${reward.cost} миль на «${reward.title}»?`)) return;
+
+    await db.from('transactions').insert({
+      title: `Награда: ${reward.title}`,
+      description: 'Обмен на витрине вознаграждений',
+      amount: -Number(reward.cost),
+      tx_type: 'reward'
+    });
+
+    await notifyAdmin(
+      `🎁 <b>Марина выбрала награду на витрине!</b>\n` +
+      `Приз: <b>${reward.title}</b>\n` +
+      `Списано: <b>${reward.cost} миль</b>`
+    );
+
+    alert(`Поздравляем! Награда «${reward.title}» активирована, Дмитрий уже получил уведомление.`);
+    await loadAllData();
+  }
+
+  function openStory(idx) {
+    const trip = state.trips[idx];
+    if (!trip) return;
+    document.getElementById('sv-trail').textContent = trip.trail_name;
+    document.getElementById('sv-meta').textContent = `${trip.trip_date} • ${trip.distance_km} км ${trip.with_manager ? '• Вместе' : ''}`;
+    document.getElementById('sv-caption').textContent = trip.caption || '';
+
+    const box = document.getElementById('sv-media-box');
+    if (trip.media_url) {
+      if (trip.media_url.match(/\.(mp4|mov|webm)$/i)) {
+        box.innerHTML = `<video src="${trip.media_url}" controls autoplay playsinline class="max-h-full max-w-full"></video>`;
+      } else {
+        box.innerHTML = `<img src="${trip.media_url}" class="max-h-full max-w-full object-contain" />`;
+      }
+    } else {
+      box.innerHTML = `<div class="text-center p-8"><div class="text-6xl mb-4">⛷️</div><div class="text-xl font-bold text-white">${trip.trail_name}</div><div class="text-sky-300 mt-1">${trip.distance_km} км</div></div>`;
+    }
+    document.getElementById('story-viewer').classList.remove('hidden');
+  }
+
+  function closeStory() {
+    document.getElementById('sv-media-box').innerHTML = '';
+    document.getElementById('story-viewer').classList.add('hidden');
+  }
+
+  function openTripModal() { document.getElementById('trip-modal').classList.remove('hidden'); }
+  function closeTripModal() { document.getElementById('trip-modal').classList.add('hidden'); }
+
+  function switchTab(tab) {
+    ['home', 'rewards', 'club'].forEach(t => {
+      document.getElementById(`tab-${t}`).classList.add('hidden');
+      document.getElementById(`nav-${t}`).classList.replace('text-sky-400', 'text-slate-400');
+    });
+    document.getElementById(`tab-${tab}`).classList.remove('hidden');
+    document.getElementById(`nav-${tab}`).classList.replace('text-slate-400', 'text-sky-400');
+  }
+
+  init();
+</script>
+</body>
+</html>
